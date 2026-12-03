@@ -1,7 +1,6 @@
 from typing import List
 
 from niagads.csv_validator.core import CSVTableValidator
-from niagads.exceptions.core import ValidationError
 from niagads.utils.list import get_duplicates, list_to_string
 
 
@@ -60,7 +59,7 @@ class FileManifestValidator(CSVTableValidator):
         missing_samples = list(reference_set - sample_set)
 
         if len(invalid_samples) > 0:
-            error = ValidationError(
+            error = ValueError(
                 "Invalid samples found: " + list_to_string(invalid_samples, delim=", ")
             )
             if fail_on_error:
@@ -136,7 +135,7 @@ class BiosourcePropertiesValidator(CSVTableValidator):
     ):
         duplicates = get_duplicates(self.get_biosource_ids())
         if len(duplicates) > 0:
-            error = ValidationError(
+            error = ValueError(
                 f'Duplicate biosource identifiers found: {list_to_string(duplicates, delim=", ")}'
             )
             if fail_on_error:
