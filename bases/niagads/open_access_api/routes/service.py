@@ -70,6 +70,7 @@ async def get_feature_location(
         RecordResponse[AnnotatedSearchMatch], RecordResponse[SearchMatch]
     ],
     openapi_extra={"x-status": "beta"},
+    tags=["Ontology"],
 )
 async def search_ontology_term(
     keyword: str = Query(

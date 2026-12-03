@@ -48,6 +48,7 @@ async def query_service(
     "",
     summary="Query tracks and genes",
     operation_id="queryResources",
+    tags=["Track", "Gene"],
     response_model=RecordResponse[AnnotatedSearchMatch],
 )
 async def query_resources(
@@ -66,6 +67,7 @@ async def query_resources(
     "/tracks",
     summary="Query track metadata",
     operation_id="queryTracks",
+    tags=["Track"],
     response_model=RecordResponse[AnnotatedSearchMatch],
 )
 async def query_tracks(
@@ -84,6 +86,7 @@ async def query_tracks(
     "/genes",
     summary="Query gene nomenclature and annotations",
     operation_id="queryGenes",
+    tags=["Gene"],
     response_model=RecordResponse[AnnotatedSearchMatch],
 )
 async def query_genes(
@@ -102,6 +105,7 @@ async def query_genes(
     "/variants",
     summary="Query variant annotations",
     operation_id="queryVariants",
+    tags=["Variant"],
     response_model=RecordResponse[AnnotatedSearchMatch],
     openapi_extra={"x-status": "planned"},
 )
@@ -116,6 +120,7 @@ async def query_variants(
     summary="Query ontology terms",
     description="Search ontology terms and concept labels in a (optional) specific ontology namespace.",
     operation_id="queryOntologyTerms",
+    tags=["Ontology"],
     response_model=RecordResponse[AnnotatedSearchMatch],
     openapi_extra={"x-status": "beta"},
 )
