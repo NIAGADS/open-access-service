@@ -40,7 +40,7 @@ class RegionEndpointService(BaseEndpointService):
         limit: int | None = None,
         counts_only: bool = False,
     ) -> Union[list[Variant], list[VariantBrief], int]:
-        """Retrieve variant records within a region and optional flanks.
+        """Retrieve annotated or ADSP variants within a region and optional flanks.
 
         Args:
             region_id (str): Region identifier to retrieve variants for.

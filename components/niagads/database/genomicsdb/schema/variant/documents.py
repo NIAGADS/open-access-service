@@ -31,6 +31,7 @@ from sqlalchemy import (
     func,
     literal,
     literal_column,
+    or_,
     select,
     union_all,
 )
@@ -588,7 +589,7 @@ class Variant(
         limit: Optional[int] = None,
         counts_only: bool = False,
     ) -> RecordRetrievalResult | int:
-        """Fetch full variant records overlapping a genomic region.
+        """Fetch annotated or ADSP variant records overlapping a genomic region.
 
         Args:
             session (AsyncSession): Active asynchronous database session.
@@ -614,6 +615,10 @@ class Variant(
                 cls.chromosome == chromosome,
                 parent_bin.op("@>")(cls.bin_index),
                 cls.span.op("&&")(region.range),
+                or_(
+                    cls.is_annotated.is_(True),
+                    cls.is_adsp_variant.is_(True),
+                ),
             ),
         )
         if counts_only:

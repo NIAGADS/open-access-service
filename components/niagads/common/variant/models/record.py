@@ -101,11 +101,11 @@ class VariantRecord(VariantIdentifier):
         title="Most Severe Consequence",
         description="most severe predicted consequence for the variant",
     )
-    functional_annotation: Optional[Dict[str, Any]] = Field(
-        default=None,
-        title="Functional Annotation",
-        description="functional annotation data for the variant",
-    )
+    # functional_annotation: Optional[Dict[str, Any]] = Field(
+    #    default=None,
+    #    title="Functional Annotation",
+    #    description="functional annotation data for the variant",
+    # )
     allele_frequency: Optional[Dict[str, Any]] = Field(
         default=None,
         title="Allele Frequency",

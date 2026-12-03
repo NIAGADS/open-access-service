@@ -49,6 +49,7 @@ class GenomicRegion(Range):
             chromosome=HumanGenome(positional_elements[0]),
             start=start,
             end=end,
+            length=end - start if is_zero_based else end - start + 1,
             inclusive_end=not is_zero_based,
         )
 

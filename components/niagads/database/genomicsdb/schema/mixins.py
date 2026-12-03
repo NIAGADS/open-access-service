@@ -641,7 +641,8 @@ class BulkRecordRetrievalMixin:
                 sequence of ``(table, condition)`` joins.
 
         Returns:
-            SELECT containing ``lookup_value`` and the full record as JSON.
+            SELECT containing ``lookup_value`` and the record as JSON without
+            the ``embedding`` field, if present.
 
         Note:
             ``where_clause`` replaces the default equality match. The match
@@ -650,7 +651,11 @@ class BulkRecordRetrievalMixin:
         """
         stmt = select(
             sql_value_array.c.lookup_value,
-            func.row_to_json(cls.__table__.table_valued()).cast(JSONB).label("record"),
+            func.row_to_json(cls.__table__.table_valued())
+            .cast(JSONB)
+            .op("-")(literal("embedding", type_=String))
+            .op("-")(literal("embedding_hash", type_=String))
+            .label("record"),
         ).select_from(sql_value_array)
 
         match_condition = (

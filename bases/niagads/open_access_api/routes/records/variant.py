@@ -144,7 +144,7 @@ async def get_variant(
 @router.get(
     "/{variant}/associations",
     summary="Get variant associations",
-    description="Retrieve genetic and phenotype associations for the specified variant.",
+    description="Retrieve significant genetic trait associations for the specified variant.",
     response_description="Variant associations.",
     operation_id="getVariantAssociations",
     response_model=Union[

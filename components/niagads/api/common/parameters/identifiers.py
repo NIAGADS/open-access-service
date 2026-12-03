@@ -1,6 +1,7 @@
 from typing import Optional
 
 from fastapi import Path, Query
+from fastapi.exceptions import RequestValidationError
 from niagads.api.common.parameters.validators import parse_comma_separated_list
 from niagads.api.common.utils import sanitize
 from niagads.common.genomic.features.models import GenomicFeature
@@ -51,8 +52,17 @@ async def region_id(
         feature_id=sanitize(region), feature_type=GenomicFeatureType.REGION
     )
     location = OneBasedGenomicRegion.from_region_id(feature.feature_id)
-    if location.end - location.start + 1 >= 100_000:
-        raise ValueError("Region span must be less than 100,000 bp.")
+    if location.length >= 100_000:
+        raise RequestValidationError(
+            [
+                {
+                    "type": "value_error",
+                    "loc": ("path", "region"),
+                    "msg": f"Region is {location.length} bp; span must be less than 100,000 bp.",
+                    "input": region,
+                }
+            ]
+        )
     return feature
 
 

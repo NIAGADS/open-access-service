@@ -28,7 +28,7 @@ router = APIRouter(prefix="/record/region", tags=["Region"])
 @router.get(
     "/{region}/associations",
     summary="Get region associations",
-    description="Retrieve associations in a genomic span.",
+    description="Retrieve significant genetic trait associations for variants in a genomic span.",
     response_description="Regional association records or per-track summaries.",
     operation_id="getRegionAssociations",
     response_model=Union[
@@ -67,8 +67,8 @@ async def get_region_associations(
     "/{region}/variants",
     summary="Get region variants",
     description=(
-        "Retrieve up to 5,000 variants ordered by position in a genomic span "
-        "of less than 100,000 bp. Query smaller windows to fetch the whole region."
+        "Retrieve up annotated or ADSP variants ordered by position "
+        "in a genomic span.  Lookups temporarily limited to spans of 100,000bp.  Optimized lookup coming soon"
     ),
     response_description="Regional variant records.",
     operation_id="getRegionVariants",
@@ -98,16 +98,7 @@ async def get_region_variants(
     result = await service.get_cached_response()
     from_cache = True
     if not result:
-        count = await service.fetch_variants(region.feature_id, counts_only=True)
-        result = await service.fetch_variants(
-            region.feature_id, limit=REGION_VARIANT_LIMIT
-        )
-        if count > REGION_VARIANT_LIMIT:
-            message = [
-                f"{count:,} variants found in region, returning first "
-                f"{REGION_VARIANT_LIMIT:,}. Please run windowed queries to "
-                "fetch across the whole region."
-            ]
+        result = await service.fetch_variants(region.feature_id)
         from_cache = False
 
     return await service.generate_response(
