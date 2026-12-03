@@ -20,7 +20,6 @@ from niagads.common.core import ComponentBaseMixin
 from niagads.common.genomic.regions.models import GenomicRegion
 from niagads.common.variant.types import VariantClass
 from niagads.database.session import DatabaseSessionManager
-from niagads.exceptions.core import ValidationError
 from niagads.ga4gh.annotators import GA4GHVRSService
 from niagads.ga4gh.models import GA4GHVariantRecord
 from niagads.genome_reference.human import GenomeBuild, HumanGenome
@@ -287,11 +286,11 @@ class GWASDataMigrator(ComponentBaseMixin):
             try:
                 vrs_service.validate_sequence(variant.location, variant.ref)
                 return AlleleValidationStatus.VALID
-            except ValidationError:
+            except ValueError:
                 try:
                     vrs_service.validate_sequence(variant.location, variant.alt)
                     return AlleleValidationStatus.VALID_IF_SWAPPED
-                except ValidationError:
+                except ValueError:
                     return AlleleValidationStatus.INVALID
 
     # TODO transformation logic

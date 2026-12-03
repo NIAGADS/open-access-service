@@ -6,7 +6,6 @@ from niagads.api.common.utils import sanitize
 from niagads.common.genomic.features.models import GenomicFeature
 from niagads.common.genomic.features.types import GenomicFeatureType
 from niagads.common.genomic.regions.models import OneBasedGenomicRegion
-from niagads.exceptions.core import ValidationError
 
 
 async def collection_id(
@@ -25,7 +24,7 @@ async def track_id_query_param(
 ) -> str:
     track_id: str = sanitize(track)
     if track_id is not None and "," in track_id:
-        raise ValidationError(
+        raise ValueError(
             "Lists of track identifiers not allowed for this query.  Please provide a single `track` identifier."
         )
     return track_id
@@ -53,7 +52,7 @@ async def region_id(
     )
     location = OneBasedGenomicRegion.from_region_id(feature.feature_id)
     if location.end - location.start + 1 >= 100_000:
-        raise ValidationError("Region span must be less than 100,000 bp.")
+        raise ValueError("Region span must be less than 100,000 bp.")
     return feature
 
 

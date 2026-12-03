@@ -26,7 +26,6 @@ from niagads.etl.plugins.parameters import (
 )
 from niagads.etl.plugins.registry import PluginRegistry
 from niagads.etl.plugins.types import ETLLoadStrategy
-from niagads.exceptions.core import ValidationError
 from niagads.genomicsdb_etl.plugins.common.mixins.parameters import (
     ExternalDatabaseRefParamMixin,
 )
@@ -110,7 +109,7 @@ class HGNCXRefLoader(AbstractBasePlugin):
         self.__unmapped_genes: set[str] = set()
 
         if self._params.verify_xref_keys and not self.is_dry_run:
-            raise ValidationError("To verify XRef keys, set --mode DRY_RUN")
+            raise ValueError("To verify XRef keys, set --mode DRY_RUN")
 
     @property
     def external_database_id(self):

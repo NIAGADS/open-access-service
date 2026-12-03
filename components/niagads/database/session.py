@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 
 import asyncpg
 from asyncpg.transaction import Transaction
-from niagads.exceptions.core import AbstractMethodNotImplemented, ValidationError
+from niagads.exceptions.core import AbstractMethodNotImplemented
 from sqlalchemy import Select, text
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import (
@@ -238,7 +238,7 @@ class DatabaseSessionManager:
             except (
                 NotImplementedError,
                 AbstractMethodNotImplemented,
-                ValidationError,
+                ValueError,
                 RuntimeError,
             ) as err:
                 if isinstance(err, AbstractMethodNotImplemented):

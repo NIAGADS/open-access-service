@@ -35,8 +35,6 @@ class GenomeBuild(CaseInsensitiveEnum):
 
     @classmethod
     def validate(cls, value, label: str, returnCls: CaseInsensitiveEnum):
-        from niagads.exceptions.core import ValidationError
-
         # FIXME: sanitize is a API parameter need, should not be here
         # from niagads.api.common.utils import sanitize  # avoid circular import
 
@@ -44,7 +42,7 @@ class GenomeBuild(CaseInsensitiveEnum):
             # cls(sanitize(value))
             return returnCls(value)
         except Exception as err:
-            raise ValidationError(
+            raise ValueError(
                 f"Invalid value provided for `{label}`: {value}.  {cls.get_description()}"
             )
 

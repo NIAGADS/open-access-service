@@ -23,7 +23,6 @@ from niagads.common.genomic.regions.models import (
 )
 from niagads.common.variant.models.record import VariantRecord
 from niagads.common.variant.types import VariantClass
-from niagads.exceptions.core import ValidationError
 from niagads.ga4gh.types import VariantNomenclature
 from niagads.genome_reference.human import GenomeBuild, HumanGenome
 
@@ -209,11 +208,11 @@ class GA4GHVRSService(ComponentBaseMixin):
         Args:
             location (ZeroBasedGenomicRegion): Genomic region with chromosome, start, and end coordinates.
             sequence (str): Sequence to validate against the reference genome.
-            fail_on_error (bool, optional): If True, raise ValidationError on mismatch.
+            fail_on_error (bool, optional): If True, raise ValueError on mismatch.
                 If False, log a warning instead. Default is True.
 
         Raises:
-            ValidationError: If the sequence does not match the reference genome
+            ValueError: If the sequence does not match the reference genome
                 and fail_on_error is True.
         """
         self.get_refget_accession(location.chromosome)  # verify chromosome
@@ -227,7 +226,7 @@ class GA4GHVRSService(ComponentBaseMixin):
                 require_validation=fail_on_error,
             )
         except DataProxyValidationError:  # catch and reraise
-            raise ValidationError(
+            raise ValueError(
                 f"Invalid sequence: {sequence} does not match reference genome in the region: {str(location)}."
             )
 
@@ -329,7 +328,7 @@ class GA4GHVRSService(ComponentBaseMixin):
 
         Raises:
             ValueError: If the variant_id is not valid for the given id_type.
-            ValidationError: If require_validation is True and reference allele sequence does not match
+            ValueError: If require_validation is True and reference allele sequence does not match
                 the reference genome.
         """
 
@@ -656,7 +655,7 @@ class GA4GHVRSService(ComponentBaseMixin):
         Raises:
             ValueError: If the variant_id is not valid for the positional
                 nomenclature.
-            ValidationError: If require_validation is True and the reference
+            ValueError: If require_validation is True and the reference
                 sequence does not match the reference genome.
         """
         allele: Allele = self.variant_id_to_vrs_allele(
