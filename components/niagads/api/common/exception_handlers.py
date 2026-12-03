@@ -127,7 +127,7 @@ async def request_validation_exception_handler(
     request: Request,
     exc: RequestValidationError,
 ) -> Response:
-    """Preserve validation details with the request reference and traceback.
+    """Preserve validation details with the request reference.
 
     Args:
         request (Request): The incoming HTTP request.
@@ -140,7 +140,6 @@ async def request_validation_exception_handler(
     response = await fastapi_request_validation_exception_handler(request, exc)
     content = json.loads(response.body)
     content.update(
-        stack_trace=traceback.format_exception(exc),
         request=_request_url(request),
         request_id=request.headers.get("X-Request-ID"),
     )
