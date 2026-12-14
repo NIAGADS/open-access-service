@@ -11,7 +11,13 @@ Internal development guidance for `open-access-service`, the NIAGADS Python mono
 
 ## Environment Setup
 
-Install pipx and Poetry follow official documentation. Add the Polylith plugins to Poetry:
+Install pipx and Poetry follow official documentation. Poetry version 2.3 is required.
+
+```bash
+pipx install "poetry~=2.3.0"
+```
+
+Add the Polylith plugins to Poetry:
 
 ```bash
 poetry self add poetry-multiproject-plugin
