@@ -70,8 +70,8 @@ def test_optional_cache(transformer, monkeypatch, path):
 @pytest.mark.skipif(
     os.getenv("RUN_BGE_M3") != "1", reason="requires cached BGE-M3 weights"
 )
-def test_cached_bge_m3_cpu():
-    generator = TextEmbeddingGenerator(LLM.BGE_M3, force_cpu=True)
+def test_cached_bge_m3():
+    generator = TextEmbeddingGenerator(LLM.BGE_M3)
     vectors = generator.generate(["APOE", "APP"], as_list=False)
     assert vectors.shape == (2, 1024)
     assert np.isfinite(vectors).all()
