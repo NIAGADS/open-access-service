@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from hashlib import sha256
 from typing import Union
@@ -12,7 +13,10 @@ class TextEmbeddingGenerator(ComponentBaseMixin):
 
     def __init__(self, model: LLM = LLM.LFM2_5_EMBEDDING_350M, force_cpu: bool = False):
         super().__init__()
-        self.__model = self.__initialize_model(model, force_cpu)
+        self.__model_id = LLM.validate(model, NLPModelType.EMBEDDING)
+        self.__model = self.__initialize_model(
+            self.__model_id, force_cpu, os.getenv("HF_HUB_CACHE") or None
+        )
 
     @property
     def max_sequence_length(self) -> int:
@@ -34,19 +38,23 @@ class TextEmbeddingGenerator(ComponentBaseMixin):
 
     @staticmethod
     @lru_cache(maxsize=2)
-    def __initialize_model(model: LLM, force_cpu: bool) -> SentenceTransformer:
+    def __initialize_model(
+        model: LLM, force_cpu: bool, cache_folder: str | None
+    ) -> SentenceTransformer:
         """
         Get or load a cached SentenceTransformer model.
 
         Args:
             model (LLM): The embedding model to load.
+            force_cpu: Restrict inference to CPU.
+            cache_folder: Shared Hub path or None for library defaults.
 
         Returns:
             SentenceTransformer: The loaded model instance (cached).
         """
-        LLM.validate(model, NLPModelType.EMBEDDING)
-
         model_kwargs = {}
+        if cache_folder:
+            model_kwargs["cache_folder"] = cache_folder
         if force_cpu:
             model_kwargs["device"] = "cpu"
 
@@ -77,7 +85,7 @@ class TextEmbeddingGenerator(ComponentBaseMixin):
                 as normalized vectors ensure fair comparison regardless of text length and enable
                 efficient distance computation. Set to False only when using Euclidean distance
                 or when magnitude carries semantic meaning.
-            prompt_name (Optional, str): prompt name (e.g., document, query) -required by some models
+            prompt_name (Optional, str): Name of the prompt to use when supported.
             as_list (bool): Whether to return the embedding as a Python list. Defaults to True.
                 Set to True for database storage and JSON serialization. Set to False to return
                 the raw NumPy array for performance-critical operations.
@@ -89,7 +97,7 @@ class TextEmbeddingGenerator(ComponentBaseMixin):
         Raises:
             ValueError: If the model is not a valid embedding model.
         """
-        if prompt_name:
+        if prompt_name and self.__model_id != LLM.BGE_M3:
             embedding = self.__model.encode(
                 text, normalize_embeddings=normalize, prompt_name=prompt_name
             )

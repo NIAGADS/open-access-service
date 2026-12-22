@@ -2,12 +2,12 @@ import hashlib
 import hmac
 from io import StringIO
 
-from niagads.api.common.app.middleware import verify_internal_proxy
 import yaml
 from asgi_correlation_id import CorrelationIdMiddleware
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
+from niagads.api.common.app.middleware import verify_internal_proxy
 from niagads.api.common.app.types import AppMetadata
 from niagads.api.common.config import Settings
 from niagads.api.common.constants import RESPONSES
