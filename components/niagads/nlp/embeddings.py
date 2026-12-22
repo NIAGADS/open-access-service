@@ -12,12 +12,12 @@ class TextEmbeddingGenerator(ComponentBaseMixin):
     """Calculate and cache text embeddings using SentenceTransformer."""
 
     def __init__(
-        self, model: LLM | str = LLM.LFM2_5_EMBEDDING_350M, *, force_cpu: bool = False, hf_hub_cache: str = None
+        self, model: LLM | str = LLM.LFM2_5_EMBEDDING_350M, *, force_cpu: bool = False, model_cache: str = None
     ):
         super().__init__()
         self.__model_id = validate_model(model, NLPModelType.EMBEDDING)
         self.__model = self.__initialize_model(
-            self.__model_id, force_cpu, hf_hub_cache
+            self.__model_id, force_cpu, model_cache
         )
 
     @property
