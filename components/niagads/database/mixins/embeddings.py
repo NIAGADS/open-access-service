@@ -1,5 +1,8 @@
 """Half-precision embedding storage and model-specific indexes for GenomicsDB.
 
+Defines reusable ORM fields and index utilities for storing and searching vector embeddings
+using pgvector and HNSW indexes. Includes embedding metadata, model tracking, and ETL run linkage.
+
 Attributes:
     EMBEDDING_INDEX_MODELS: Maps each model indexed through ORM metadata to
         its output dimension. Variant partitions use separate tuning scripts.
