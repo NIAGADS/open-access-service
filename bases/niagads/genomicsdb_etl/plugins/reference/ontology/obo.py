@@ -217,9 +217,9 @@ class OBOTermLoader(BaseOntologyLoader):
             new_terms.append(embedded_term)
 
         if new_terms:
-            metadata = self._generate_chunk_metadata(new_terms)
+            metadata = self._build_chunk_metadata_objs(new_terms)
             await ChunkMetadata.submit_many(session, metadata)
-            embeddings = self._generate_chunk_embeddings(metadata, new_terms)
+            embeddings = self._build_chunk_embedding_records(metadata, new_terms)
             await ChunkEmbedding.submit_many(session, embeddings)
 
         return self.create_checkpoint(record=embedded_terms[-1].term)

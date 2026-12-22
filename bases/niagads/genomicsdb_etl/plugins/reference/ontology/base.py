@@ -190,7 +190,7 @@ class BaseOntologyLoader(
         )
         return embedded_term
 
-    def _generate_chunk_metadata(self, term_records: list[EmbeddedOntologyTerm]):
+    def _build_chunk_metadata_objs(self, term_records: list[EmbeddedOntologyTerm]):
         """Create RAG chunk metadata for embedded ontology terms.
 
         Args:
@@ -212,7 +212,7 @@ class BaseOntologyLoader(
             for embedded_term in term_records
         ]
 
-    def _generate_chunk_embeddings(
+    def _build_chunk_embedding_records(
         self, metadata: list[ChunkMetadata], term_records: list[EmbeddedOntologyTerm]
     ):
         """Create RAG embedding records from chunk metadata and terms.
@@ -327,10 +327,10 @@ class BaseOntologyLoader(
 
         # bulk submit embeddings
         if len(new_term_records) > 0:
-            chunk_metadata = self._generate_chunk_metadata(new_term_records)
+            chunk_metadata = self._build_chunk_metadata_objs(new_term_records)
             await ChunkMetadata.submit_many(session, chunk_metadata)
 
-            chunk_embeddings = self._generate_chunk_embeddings(
+            chunk_embeddings = self._build_chunk_embedding_records(
                 chunk_metadata, new_term_records
             )
             await ChunkEmbedding.submit_many(session, chunk_embeddings)
