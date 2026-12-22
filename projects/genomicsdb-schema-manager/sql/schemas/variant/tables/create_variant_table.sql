@@ -43,7 +43,8 @@ CREATE TABLE Variant.Variant (
     -- AI generated summary + embeddings
     FUNCTIONAL_ANNOTATION_SUMMARY JSONB, 
     EMBEDDING_HASH BYTEA,
-    EMBEDDING VECTOR(384),
+    EMBEDDING HALFVEC,
+    EMBEDDING_MODEL VARCHAR(250),
     EMBEDDING_RUN_ID INTEGER,
 
     -- housekeeping
