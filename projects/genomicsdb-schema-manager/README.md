@@ -132,4 +132,4 @@ For example:
 docker run --rm -it --network host -v $PROJECT_DIR/open-access-service/projects/genomicsdb-schema-manager/sql/schemas/variant/tables/:/work postgres:18 psql -a -e $DATABASE_URI -f /work/create_variant_lookup_indexes.sql
 ```
 
-docker run --rm -it --network host -v $PROJECT_DIR/open-access-service/projects/genomicsdb-schema-manager/sql/schemas/variant/tables/:/work postgres:18 psql -a -e $DATABASE_URI -f /work/create_variant_tuning_indexes.sql
+To log, simply pipe output as if calling psql directly (e.g., `> create_variant_lookup_indexes.log`).
