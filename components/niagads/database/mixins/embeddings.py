@@ -57,7 +57,9 @@ class EmbeddingMixin:
         return (
             Index(
                 f"ix_{schema}_{table}_embedding_{model.name.lower()}",
-                cast(func.binary_quantize(embedding_col), BIT(dimensions)).label("bits"),
+                cast(func.binary_quantize(embedding_col), BIT(dimensions)).label(
+                    "bits"
+                ),
                 postgresql_using="hnsw",
                 postgresql_ops={"bits": "bit_hamming_ops"},
                 postgresql_where=(column("embedding_model") == str(model))
