@@ -10,7 +10,6 @@ from niagads.database.genomicsdb.schema.ragdoc.base import RAGDocTableBase
 from niagads.database.genomicsdb.schema.ragdoc.types import RAGDocType
 from niagads.database.helpers import enum_column, enum_constraint
 from niagads.database.mixins.embeddings import EmbeddingMixin
-from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     TEXT,
     ForeignKey,
@@ -86,7 +85,7 @@ class ChunkEmbedding(RAGDocTableBase, EmbeddingMixin):
 
     __tablename__ = "chunkembedding"
     __table_args__ = (
-        *EmbeddingMixin.get_indexes(RAGDocTableBase._schema, __tablename__),
+        *EmbeddingMixin.configured_indexes(RAGDocTableBase._schema, __tablename__),
         UniqueConstraint(
             "chunk_metadata_id",
             "embedding_model",

@@ -49,7 +49,6 @@ class Variant(
 ):
     # exclude some fields from mixings
     strand = None
-    embedding_model = None
     embedding_date = None
 
     __tablename__ = "variant"
