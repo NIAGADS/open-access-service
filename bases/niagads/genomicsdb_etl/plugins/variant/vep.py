@@ -2,6 +2,7 @@ import json
 from typing import Iterator, Optional
 
 from niagads.common.models.base import SerializationOptions
+from niagads.common.nlp.llm_types import LLM, NLPModelType
 from niagads.common.types import ETLOperation
 from niagads.common.variant.models.record import VariantRecord
 from niagads.database.genomicsdb.schema.variant.documents import Variant
@@ -25,7 +26,7 @@ from niagads.genomicsdb_etl.plugins.common.mixins.variants import (
 from niagads.genomicsdb_etl.plugins.variant.vcf_loaders.base import (
     VariantPrimaryKeyGeneratorMixin,
 )
-from niagads.nlp.llm_types import LLM, NLPModelType
+from niagads.nlp.llm_types import validate_model
 from niagads.nlp.models import SummaryPrompt
 from niagads.nlp.summarization import TextSummaryGenerator
 from niagads.utils.list import chunker
@@ -64,11 +65,11 @@ class VEPAnnotationLoaderParams(
     file: str = Field(description="Path to VEP JSON file")
 
     # FIXME: this needs to move to larger model
-    embedding_model: Optional[LLM] = Field(
+    embedding_model: Optional[LLM | str] = Field(
         default=LLM.ALL_MINILM_L6_V2,  # FIXME: later update to what rest of project uses
         description="LLM model for generating text embeddings",
     )
-    summarization_model: Optional[LLM] = Field(
+    summarization_model: Optional[LLM | str] = Field(
         default=LLM.MISTRAL_7B_INSTRUCT_V0_3,
         description="LLM model for generating textual summaries of the VEP annotation",
     )
@@ -89,10 +90,9 @@ class VEPAnnotationLoaderParams(
 
     @field_validator("summarization_model")
     @classmethod
-    def validate_embedding_model(cls, v: LLM) -> LLM:
+    def validate_summarization_model(cls, v: LLM | str | None) -> LLM | str | None:
         """Validate that summarization_model is in allowed summarization models list."""
-        LLM.validate(v, NLPModelType.SUMMARIZATION)
-        return LLM(v)
+        return validate_model(v, NLPModelType.SUMMARIZATION) if v is not None else None
 
 
 metadata = PluginMetadata(
@@ -134,7 +134,7 @@ class VEPAnnotationLoader(
                 LLM.QWEN2_5_1_5B_INSTRUCT
                 if self._params.summarization_model == LLM.MISTRAL_7B_INSTRUCT_V0_3
                 and force_cpu
-                else LLM(self._params.summarization_model)
+                else self._params.summarization_model
             )
             if model != self._params.summarization_model:
                 self.logger.warning(f"Using alternative summarization model: {model}")

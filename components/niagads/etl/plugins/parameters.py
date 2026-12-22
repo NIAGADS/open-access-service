@@ -1,10 +1,11 @@
 import os
 from typing import Optional, Union
 
+from niagads.common.nlp.llm_types import LLM, NLPModelType
 from niagads.etl.plugins.types import ResumeCheckpoint
 from niagads.etl.types import ETLExecutionMode
 from niagads.genome_reference.human import GenomeBuild
-from niagads.nlp.llm_types import LLM, NLPModelType
+from niagads.nlp.llm_types import validate_model
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 
@@ -146,14 +147,14 @@ class EmbeddingParameterMixin:
     for text embedding generation in ETL workflows.
 
     Attributes:
-        embedding_model (Optional[LLM]): LLM model for generating text embeddings.
+        embedding_model (Optional[LLM | str]): LLM model for generating text embeddings.
         embedding_batch_size (Optional[int]): Batch size for calculating embeddings.
 
     Methods:
         validate_embedding_model: Validates that the embedding model is allowed for embedding tasks.
     """
 
-    embedding_model: Optional[LLM] = Field(
+    embedding_model: Optional[LLM | str] = Field(
         LLM.LFM2_5_EMBEDDING_350M,
         description="LLM model for generating text embeddings",
     )
@@ -175,7 +176,6 @@ class EmbeddingParameterMixin:
 
     @field_validator("embedding_model")
     @classmethod
-    def validate_embedding_model(cls, v: LLM) -> LLM:
+    def validate_embedding_model(cls, v: LLM | str | None) -> LLM | str | None:
         """Validate that embedding_model is in allowed embedding models list."""
-        LLM.validate(v, NLPModelType.EMBEDDING)
-        return LLM(v)
+        return validate_model(v, NLPModelType.EMBEDDING) if v is not None else None

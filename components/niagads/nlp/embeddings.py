@@ -4,16 +4,19 @@ from hashlib import sha256
 from typing import Union
 
 from niagads.common.core import ComponentBaseMixin
-from niagads.nlp.llm_types import LLM, NLPModelType
+from niagads.common.nlp.llm_types import LLM, NLPModelType
+from niagads.nlp.llm_types import validate_model
 from sentence_transformers import SentenceTransformer
 
 
 class TextEmbeddingGenerator(ComponentBaseMixin):
     """Calculate and cache text embeddings using SentenceTransformer."""
 
-    def __init__(self, model: LLM = LLM.LFM2_5_EMBEDDING_350M, force_cpu: bool = False):
+    def __init__(
+        self, model: LLM | str = LLM.LFM2_5_EMBEDDING_350M, force_cpu: bool = False
+    ):
         super().__init__()
-        self.__model_id = LLM.validate(model, NLPModelType.EMBEDDING)
+        self.__model_id = validate_model(model, NLPModelType.EMBEDDING)
         self.__model = self.__initialize_model(
             self.__model_id, force_cpu, os.getenv("HF_HUB_CACHE") or None
         )
@@ -39,13 +42,13 @@ class TextEmbeddingGenerator(ComponentBaseMixin):
     @staticmethod
     @lru_cache(maxsize=2)
     def __initialize_model(
-        model: LLM, force_cpu: bool, cache_folder: str | None
+        model: LLM | str, force_cpu: bool, cache_folder: str | None
     ) -> SentenceTransformer:
         """
         Get or load a cached SentenceTransformer model.
 
         Args:
-            model (LLM): The embedding model to load.
+            model (LLM | str): The embedding model to load.
             force_cpu: Restrict inference to CPU.
             cache_folder: Shared Hub path or None for library defaults.
 

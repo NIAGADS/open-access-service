@@ -12,7 +12,8 @@ from functools import lru_cache
 from typing import Optional, Union
 
 from niagads.common.core import ComponentBaseMixin
-from niagads.nlp.llm_types import LLM, NLPModelType
+from niagads.common.nlp.llm_types import LLM, NLPModelType
+from niagads.nlp.llm_types import validate_model
 from niagads.nlp.models import SummaryPrompt
 from transformers import pipeline
 
@@ -22,14 +23,14 @@ class TextSummaryGenerator(ComponentBaseMixin):
 
     def __init__(
         self,
-        model: LLM = LLM.QWEN2_5_7B_INSTRUCT,
+        model: LLM | str = LLM.QWEN2_5_7B_INSTRUCT,
         force_cpu: bool = False,
         debug: bool = False,
         verbose: bool = False,
         logger: Optional[logging.Logger] = None,
     ):
         super().__init__(debug=debug, verbose=verbose, logger=logger)
-        self.__model = LLM(model)
+        self.__model = validate_model(model, NLPModelType.SUMMARIZATION)
         self.__force_cpu = force_cpu
         self.__pipeline = self.__initialize_pipeline()
         self.logger.debug(f"Initialized text summary generator: {self.__model}")
@@ -49,7 +50,6 @@ class TextSummaryGenerator(ComponentBaseMixin):
         Returns:
             Pipeline: Cached Hugging Face text-generation pipeline.
         """
-        LLM.validate(self.__model, NLPModelType.SUMMARIZATION)
         pipeline_kwargs = {}
         if self.__force_cpu:
             pipeline_kwargs["device"] = -1
