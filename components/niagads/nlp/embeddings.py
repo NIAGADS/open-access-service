@@ -9,18 +9,19 @@ from sentence_transformers import SentenceTransformer
 
 
 class TextEmbeddingGenerator(ComponentBaseMixin):
-    """Calculate and cache text embeddings using SentenceTransformer. 
-    
+    """Calculate and cache text embeddings using SentenceTransformer.
+
     To use a hub cache, pass the kwarg `cache_folder` when initializing."""
 
     def __init__(
-        self, model: LLM | str = LLM.LFM2_5_EMBEDDING_350M, force_cpu: bool = False, **kwargs
+        self,
+        model: LLM | str = LLM.LFM2_5_EMBEDDING_350M,
+        force_cpu: bool = False,
+        **kwargs,
     ):
         super().__init__()
         self.__model_id = validate_model(model, NLPModelType.EMBEDDING)
-        self.__model = self.__initialize_model(
-            self.__model_id, force_cpu, kwargs
-        )
+        self.__model = self.__initialize_model(self.__model_id, force_cpu, kwargs)
 
     @property
     def max_sequence_length(self) -> int:
@@ -55,7 +56,7 @@ class TextEmbeddingGenerator(ComponentBaseMixin):
 
         Returns:
             SentenceTransformer: The loaded model instance (cached).
-            
+
         """
         model_kwargs = kwargs or {}
         if force_cpu:
