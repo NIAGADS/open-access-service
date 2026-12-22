@@ -125,6 +125,9 @@
 
 ## ETL
 
+* In the ontology loader’s `_update_embedding()`, include `embedding_model`
+  alongside `chunk_metadata_id` and `chunk_hash` when fetching a `ChunkEmbedding`
+  so updating one model preserves other models’ embeddings for the same chunk.
 * **Bug fix:** Correct track `study_diagnosis[].phenotype` values stored as
   string representations of lists instead of JSON arrays. Repair existing
   records and ensure ETL preserves phenotype lists during serialization.
