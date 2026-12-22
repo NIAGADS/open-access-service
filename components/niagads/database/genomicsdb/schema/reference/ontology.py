@@ -8,14 +8,17 @@ Intended for use alongside the ontology graph schema for comprehensive ontology 
 from typing import Union
 
 from niagads.common.models.base import CustomBaseModel
-from niagads.common.nlp.embedding.types import Embedding, EmbeddingFunction
-from niagads.common.nlp.llm_types import LLM
+from niagads.common.nlp.embedding.types import Embedding
 from niagads.common.reference.ontologies.types import EntityTypeIRI
 from niagads.common.search.models.record import AnnotatedSearchMatch
 from niagads.common.search.types import MatchType
 from niagads.common.types import Entity
 from niagads.database.genomicsdb.schema.admin.catalog import TableCatalog
 from niagads.database.genomicsdb.schema.mixins import IdAliasMixin, SearchMixin
+from niagads.database.genomicsdb.schema.ragdoc.chunks import (
+    ChunkEmbedding,
+    ChunkMetadata,
+)
 from niagads.database.genomicsdb.schema.reference.base import ReferenceTableBase
 from niagads.database.genomicsdb.schema.reference.externaldb import ExternalDatabase
 from niagads.database.genomicsdb.schema.reference.mixins import ExternalDatabaseMixin
@@ -323,30 +326,10 @@ class OntologyTerm(
         )
 
     @classmethod
-    async def semantic_search(
-        cls,
-        session: AsyncSession,
-        phrase: str,
-        embed: EmbeddingFunction,
-        *,
-        model: LLM,
-        limit: int = 10,
-    ) -> list[AnnotatedSearchMatch]:
-        """Search ontology terms using embedded query text.
-
-        Args:
-            session (AsyncSession): Active asynchronous database session.
-            phrase (str): Text to embed and search for.
-            embed (EmbeddingFunction): Asynchronous batch embedding function.
-            model (LLM): Model used by the embedding function.
-            limit (int): Maximum number of results to return.
-
-        Returns:
-            list[AnnotatedSearchMatch]: Matches ranked by cosine similarity.
-        """
-        (embedding,) = await embed([phrase])
+    async def semantic_search(cls, session, phrase, embed, *, limit=10):
+        embedding = embed(phrase)
         return await cls.semantic_search_by_embedding(
-            session, phrase, embedding, model=model, limit=limit
+            session, phrase, embedding, limit=limit
         )
 
     @classmethod
@@ -356,7 +339,6 @@ class OntologyTerm(
         phrase: str,
         embedding: Embedding,
         *,
-        model: LLM,
         limit: int = 25,
     ) -> list[AnnotatedSearchMatch]:
         """Rank ontology terms by their best matching document chunk.
@@ -365,16 +347,26 @@ class OntologyTerm(
             session (AsyncSession): Active asynchronous database session.
             phrase (str): Text associated with the supplied embedding.
             embedding (Embedding): Precomputed query embedding.
-            model (LLM): Model used to generate the query embedding.
             limit (int): Maximum number of results to return.
 
         Returns:
-            list[AnnotatedSearchMatch]: Ontology terms ranked by semantic similarity.
+            list[SearchMatch]: Ontology terms ranked by semantic similarity.
         """
         table_ref = await TableCatalog.get_table_ref(session, cls)
-        matches = cls._build_semantic_matches(
-            embedding, model, table_ref.table_id, limit
-        )
+        score = 1 - ChunkEmbedding.embedding.cosine_distance(embedding)
+        matches = (
+            select(
+                ChunkMetadata.row_id,
+                func.max(score).label("score"),
+            )
+            .select_from(ChunkEmbedding)
+            .join(
+                ChunkMetadata,
+                ChunkMetadata.chunk_metadata_id == ChunkEmbedding.chunk_metadata_id,
+            )
+            .where(ChunkMetadata.table_id == table_ref.table_id)
+            .group_by(ChunkMetadata.row_id)
+        ).subquery("semantic_matches")
 
         stmt = (
             select(

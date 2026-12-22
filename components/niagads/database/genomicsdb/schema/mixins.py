@@ -2,21 +2,16 @@ from datetime import datetime
 from typing import Any, Dict, Optional, Sequence, Union
 
 from niagads.common.nlp.embedding.types import Embedding, EmbeddingFunction
-from niagads.common.nlp.llm_types import LLM
 from niagads.common.search.models.record import AnnotatedSearchMatch
 from niagads.common.search.types import MatchType
 from niagads.common.types import RecordRetrievalResult
 from niagads.database.helpers import datetime_column
 from niagads.database.mixins import ModelDumpMixin
-from niagads.database.mixins.embeddings import EMBEDDING_INDEX_MODELS
 from niagads.database.mixins.transactions import TransactionTableMixin
-from pgvector.sqlalchemy import BIT, HALFVEC
 from sqlalchemy import (
     ClauseElement,
     MappingResult,
     String,
-    Subquery,
-    cast,
     column,
     exists,
     func,
@@ -30,8 +25,6 @@ from sqlalchemy.exc import MultipleResultsFound, NoResultFound
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.inspection import inspect
 from sqlalchemy.orm import Mapped
-
-SEMANTIC_SEARCH_OVERSAMPLING_FACTOR = 10
 
 
 class HousekeepingMixin:
@@ -554,110 +547,25 @@ class SearchMixin:
         )
 
     @classmethod
-    def _build_semantic_matches(
-        cls,
-        embedding: Embedding,
-        model: LLM,
-        table_id: int,
-        limit: int,
-        *,
-        sections: list[str] | None = None,
-    ) -> Subquery:
-        """Rerank binary nearest neighbors and select the best chunk per record.
-
-        Hamming distance selects an expanded pool of chunks before cosine
-        scoring. The caller applies the final record limit after deduplication.
-
-        Args:
-            embedding (Embedding): Query vector produced by the selected model.
-            model (LLM): Indexed model that determines the vector and bit dimensions.
-            table_id (int): Catalog ID of the source table.
-            limit (int): Requested record count, used to size the candidate pool.
-            sections (list[str] | None): Document sections to search, or all sections if
-                omitted.
-
-        Returns:
-            Subquery: Exposes row_id, matched_text and cosine similarity as score.
-
-        Raises:
-            KeyError: The model has no entry in EMBEDDING_INDEX_MODELS.
-        """
-        # The RAG document base inherits GenomicsDBTableMixin from this module.
-        from niagads.database.genomicsdb.schema.ragdoc.chunks import (
-            ChunkEmbedding,
-            ChunkMetadata,
-        )
-
-        dimensions = EMBEDDING_INDEX_MODELS[model]
-        query_embedding = cast(embedding, HALFVEC(dimensions))
-        bits = cast(func.binary_quantize(ChunkEmbedding.embedding), BIT(dimensions))
-        candidates = (
-            select(
-                ChunkMetadata.row_id,
-                ChunkMetadata.chunk_metadata_id,
-                ChunkMetadata.chunk_text,
-                ChunkEmbedding.embedding,
-            )
-            .select_from(ChunkEmbedding)
-            .join(
-                ChunkMetadata,
-                ChunkMetadata.chunk_metadata_id == ChunkEmbedding.chunk_metadata_id,
-            )
-            .where(
-                ChunkMetadata.table_id == table_id,
-                # Expose the partial index predicate even in generic query plans.
-                ChunkEmbedding.embedding_model
-                == literal(str(model), literal_execute=True),
-                ChunkEmbedding.embedding.is_not(None),
-            )
-        )
-        if sections:
-            candidates = candidates.where(ChunkMetadata.document_section.in_(sections))
-
-        candidates = (
-            candidates.order_by(
-                bits.hamming_distance(func.binary_quantize(query_embedding))
-            )
-            .limit(limit * SEMANTIC_SEARCH_OVERSAMPLING_FACTOR)
-            .cte("candidates")
-            .prefix_with("MATERIALIZED")
-        )
-        score = 1 - candidates.c.embedding.cosine_distance(query_embedding)
-        return (
-            select(
-                candidates.c.row_id,
-                candidates.c.chunk_text.label("matched_text"),
-                score.label("score"),
-            )
-            .distinct(candidates.c.row_id)
-            .order_by(candidates.c.row_id, score.desc(), candidates.c.chunk_metadata_id)
-            .subquery("semantic_matches")
-        )
-
-    @classmethod
     async def semantic_search(
         cls,
         session: AsyncSession,
         search_text: str,
         embed: EmbeddingFunction,
         *,
-        model: LLM,
-        limit: int = 10,
+        limit=10,
     ) -> list[AnnotatedSearchMatch]:
         """Search for semantically similar records using embedded query text.
         No parent fallback provided, must be implemented in child class.
 
         Args:
             session (AsyncSession): Active asynchronous database session.
-            search_text (str): Text phrase to embed and use for semantic search.
-            embed (EmbeddingFunction): Function used to generate embeddings, must match
-                EmbeddingFunction protocol.
-            model (LLM): Model used to embed the query.
+            search_text: Text phrase to embed and use for semantic search.
+            embed (callable): Function used to generate embeddings, must match EmbeddingFunction protocol.
             limit (int): Maximum number of results to return.
 
         Returns:
-            list[AnnotatedSearchMatch]: Search result records ranked by semantic
-                similarity. Returns an empty list if no matches are found
+            Search result records ranked by semantic similarity. Returns an empty list if no matches are found
         """
         raise NotImplementedError(
             "Database models using SearchMixin must implement "
@@ -668,11 +576,10 @@ class SearchMixin:
     async def semantic_search_by_embedding(
         cls,
         session: AsyncSession,
-        phrase: str,
+        phrase: list[str],
         embedding: Embedding,
         *,
-        model: LLM,
-        limit: int = 10,
+        limit=10,
     ) -> list[AnnotatedSearchMatch]:
         """Search for semantically similar records using precomputed embeddings.
 
@@ -680,12 +587,10 @@ class SearchMixin:
             session (AsyncSession): Active asynchronous database session.
             phrase (str): Text phrase associated with the supplied embeddings.
             embedding (Embedding): Precomputed embedding corresponding to the input phrase.
-            model (LLM): Model used to embed the query.
             limit (int): Maximum number of results to return.
 
         Returns:
-            list[AnnotatedSearchMatch]: Search result records ranked by semantic
-                similarity.
+            Search result records ranked by semantic similarity.
         """
         raise NotImplementedError(
             "Database models using SearchMixin must implement "
