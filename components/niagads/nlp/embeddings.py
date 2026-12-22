@@ -15,7 +15,7 @@ class TextEmbeddingGenerator(ComponentBaseMixin):
         super().__init__()
         self.__model_id = LLM.validate(model, NLPModelType.EMBEDDING)
         self.__model = self.__initialize_model(
-            self.__model_id, force_cpu, os.getenv("HF_HUB_CACHE")
+            self.__model_id, force_cpu, os.getenv("HF_HUB_CACHE") or None
         )
 
     @property
@@ -52,7 +52,9 @@ class TextEmbeddingGenerator(ComponentBaseMixin):
         Returns:
             SentenceTransformer: The loaded model instance (cached).
         """
-        model_kwargs = {"cache_folder": cache_folder}
+        model_kwargs = {}
+        if cache_folder:
+            model_kwargs["cache_folder"] = cache_folder
         if force_cpu:
             model_kwargs["device"] = "cpu"
 

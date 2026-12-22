@@ -60,14 +60,19 @@ def test_default_model_and_cache_identity(transformer, monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("path", [None, "", "relative"])
-def test_etl_requires_shared_cache(transformer, monkeypatch, path):
+def test_etl_optional_cache(transformer, monkeypatch, path):
     if path is None:
         monkeypatch.delenv("HF_HUB_CACHE")
     else:
         monkeypatch.setenv("HF_HUB_CACHE", path)
-    with pytest.raises(ValueError, match="HF_HUB_CACHE"):
-        asyncio.run(EmbeddingGeneratorContextMixin().on_run_start(None))
-    transformer.assert_not_called()
+    transformer.return_value.max_seq_length = 8192
+    loader = EmbeddingGeneratorContextMixin()
+    loader._params = SimpleNamespace(
+        embedding_model=LLM.BGE_M3, embedding_force_cpu=True, embedding_batch_size=16
+    )
+    asyncio.run(loader.on_run_start(None))
+    kwargs = {"cache_folder": path} if path else {}
+    transformer.assert_called_once_with("BAAI/bge-m3", device="cpu", **kwargs)
 
 
 @pytest.mark.skipif(

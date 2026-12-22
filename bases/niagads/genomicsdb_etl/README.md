@@ -546,8 +546,8 @@ When assisting in writing an ETL plugin, follow these steps:
 
 ## Shared embedding models
 
-Before starting any plugin that uses `EmbeddingGeneratorContextMixin`, set
-`HF_HUB_CACHE` to an absolute path in the loader environment. For example,
+To share models across ETL loaders, optionally set `HF_HUB_CACHE` in the
+loader environment. For example,
 
 ```bash
 export HF_HUB_CACHE=/srv/niagads/cache/huggingface/hub
@@ -559,8 +559,9 @@ and symlinks. Only trusted writers should modify model files because some models
 load executable code. Keep `HF_HOME` private to protect credentials.
 
 The generator passes this path directly to SentenceTransformers, taking precedence
-over `SENTENCE_TRANSFORMERS_HOME`. Without an absolute path, embedding plugins
-fail at startup. Standalone generators retain library defaults when unset.
+over `SENTENCE_TRANSFORMERS_HOME`.
+When `HF_HUB_CACHE` is unset or empty, ETL plugins and standalone generators
+leave cache selection to SentenceTransformers.
 The first run downloads the model, tokenizer and weights. Later runs reuse
 cached files but may check for updates. For offline workers, set
 `HF_HUB_OFFLINE=1` before starting Python after populating the cache.
