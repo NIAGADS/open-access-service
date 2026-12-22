@@ -53,15 +53,15 @@ class EmbeddingMixin:
         Returns:
             An iterator of SQLAlchemy indexes to expand into __table_args__.
         """
-        embedding = column("embedding")
+        embedding_col = column("embedding")
         return (
             Index(
                 f"ix_{schema}_{table}_embedding_{model.name.lower()}",
-                cast(func.binary_quantize(embedding), BIT(dimensions)).label("bits"),
+                cast(func.binary_quantize(embedding_col), BIT(dimensions)).label("bits"),
                 postgresql_using="hnsw",
                 postgresql_ops={"bits": "bit_hamming_ops"},
                 postgresql_where=(column("embedding_model") == str(model))
-                & embedding.is_not(None),
+                & embedding_col.is_not(None),
             )
             for model, dimensions in EMBEDDING_INDEX_MODELS.items()
         )
