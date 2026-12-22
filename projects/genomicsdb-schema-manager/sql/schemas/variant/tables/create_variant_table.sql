@@ -63,7 +63,4 @@ CREATE TABLE Variant.Variant (
 
 SELECT variant.create_variant_partitions('variant.variant');
 
--- LOOKUP INDEXES
-/* 
-*/
 
