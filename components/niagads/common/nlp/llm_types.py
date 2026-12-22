@@ -75,7 +75,7 @@ class LLM(CaseInsensitiveEnum):
     PUBMEDGPT = auto()
     MEDALPACA = auto()
 
-    def __str__(self) -> str:
+    def __str__(self):
         if self == LLM.PEGASUS_PUBMED:
             return "google/pegasus-pubmed"
         elif self == LLM.BART_LARGE_CNN:
@@ -121,7 +121,7 @@ class LLM(CaseInsensitiveEnum):
         elif self == LLM.MEDALPACA:
             return "medalpaca/medalpaca-7b"
         else:
-            raise ValueError(f"No model identifier defined for LLM.{self.name}")
+            return self._missing_()
 
     @property
     def model_type(self) -> NLPModelType:
