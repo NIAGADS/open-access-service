@@ -4,6 +4,7 @@ from enum import auto
 from typing import List, Optional, Union
 
 from niagads.common.nlp.embedding.types import Embedding, EmbeddingFunction
+from niagads.common.nlp.llm_types import LLM
 from niagads.common.search.models.record import AnnotatedSearchMatch
 from niagads.common.search.types import MatchType
 from niagads.common.track.models import (
@@ -23,10 +24,6 @@ from niagads.database.genomicsdb.schema.mixins import (
     BulkRecordRetrievalMixin,
     IdAliasMixin,
     SearchMixin,
-)
-from niagads.database.genomicsdb.schema.ragdoc.chunks import (
-    ChunkEmbedding,
-    ChunkMetadata,
 )
 from niagads.database.genomicsdb.schema.reference.helpers import ontology_term_fk_column
 from niagads.database.genomicsdb.schema.reference.mixins import ExternalDatabaseMixin
@@ -286,20 +283,25 @@ class Track(
         search_text: str,
         embed: EmbeddingFunction,
         *,
+        model: LLM,
         limit: int = 10,
     ) -> list[AnnotatedSearchMatch]:
-        """Search track metadata using embedded query text.
+        """Search tracks using embedded query text.
 
         Args:
-            session (AsyncSession): Active asynchronous database session.
-            search_text (str): Text to embed and search for.
-            embed (EmbeddingFunction): Function used to generate embeddings.
-            limit (int): Maximum number of results to return.
+            session: Active asynchronous database session.
+            search_text: Text to embed and search for.
+            embed: Asynchronous batch embedding function.
+            model: Model used by the embedding function.
+            limit: Maximum number of results to return.
 
         Returns:
-            list[SearchMatch]: Tracks ranked by semantic similarity.
+            Matches ranked by cosine similarity.
         """
-        raise NotImplementedError("Track semantic search is not implemented.")
+        (embedding,) = await embed([search_text])
+        return await cls.semantic_search_by_embedding(
+            session, search_text, embedding, model=model, limit=limit
+        )
 
     @classmethod
     async def semantic_search_by_embedding(
@@ -308,6 +310,7 @@ class Track(
         phrase: str,
         embedding: Embedding,
         *,
+        model: LLM,
         limit: int = 10,
     ) -> list[AnnotatedSearchMatch]:
         """Rank tracks by their best matching document chunk.
@@ -316,35 +319,17 @@ class Track(
             session (AsyncSession): Active asynchronous database session.
             phrase (str): Text associated with the supplied embedding.
             embedding (Embedding): Precomputed query embedding.
+            model: Model used to generate the query embedding.
             limit (int): Maximum number of results to return.
 
         Returns:
-            list[SearchMatch]: Tracks ranked by semantic similarity.
+            list[AnnotatedSearchMatch]: Tracks ranked by semantic similarity.
         """
         table_ref = await TableCatalog.get_table_ref(session, cls)
-        score = 1 - ChunkEmbedding.embedding.cosine_distance(embedding)
-        matches = (
-            select(
-                ChunkMetadata.row_id,
-                ChunkMetadata.chunk_text.label("matched_text"),
-                score.label("score"),
-            )
-            .select_from(ChunkEmbedding)
-            .join(
-                ChunkMetadata,
-                ChunkMetadata.chunk_metadata_id == ChunkEmbedding.chunk_metadata_id,
-            )
-            .where(
-                ChunkMetadata.table_id == table_ref.table_id,
-            )
-            .distinct(ChunkMetadata.row_id)
-            .order_by(
-                ChunkMetadata.row_id,
-                score.desc(),
-                ChunkMetadata.chunk_metadata_id.asc(),
-            )
-            .subquery("semantic_matches")
+        matches = cls._build_semantic_matches(
+            embedding, model, table_ref.table_id, limit
         )
+
         stmt = (
             select(
                 cls.source_id.label("matched_record_id"),

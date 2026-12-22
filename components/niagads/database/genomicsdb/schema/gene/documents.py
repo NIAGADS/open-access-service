@@ -6,7 +6,8 @@ Defines the RAG document materialized view and related fields for querying gene 
 
 from typing import Optional
 
-from niagads.common.nlp.embedding.types import Embedding
+from niagads.common.nlp.embedding.types import Embedding, EmbeddingFunction
+from niagads.common.nlp.llm_types import LLM
 from niagads.common.search.models.record import AnnotatedSearchMatch
 from niagads.common.search.types import MatchType
 from niagads.common.types import Entity, RecordRetrievalResult
@@ -22,10 +23,6 @@ from niagads.database.genomicsdb.schema.mixins import (
     BulkRecordRetrievalMixin,
     IdAliasMixin,
     SearchMixin,
-)
-from niagads.database.genomicsdb.schema.ragdoc.chunks import (
-    ChunkEmbedding,
-    ChunkMetadata,
 )
 from niagads.database.genomicsdb.schema.ragdoc.types import GeneDocumentSection
 from niagads.database.mixins import GenomicRegionMixin
@@ -212,16 +209,30 @@ class Gene(
     @classmethod
     async def semantic_search(
         cls,
-        session,
-        phrase,
-        embed,
+        session: AsyncSession,
+        phrase: str,
+        embed: EmbeddingFunction,
         *,
-        limit=10,
-        sections: list[GeneDocumentSection] = None,
-    ):
-        embedding = embed(phrase)
-        return cls.semantic_search_by_embedding(
-            session, phrase, embedding, limit=limit, sections=sections
+        model: LLM,
+        limit: int = 10,
+        sections: list[GeneDocumentSection] | None = None,
+    ) -> list[AnnotatedSearchMatch]:
+        """Search genes using embedded query text.
+
+        Args:
+            session: Active asynchronous database session.
+            phrase: Text to embed and search for.
+            embed: Asynchronous batch embedding function.
+            model: Model used by the embedding function.
+            limit: Maximum number of results to return.
+            sections: Gene document sections to search, or all sections if omitted.
+
+        Returns:
+            Matches ranked by cosine similarity.
+        """
+        (embedding,) = await embed([phrase])
+        return await cls.semantic_search_by_embedding(
+            session, phrase, embedding, model=model, limit=limit, sections=sections
         )
 
     @classmethod
@@ -231,8 +242,9 @@ class Gene(
         phrase: str,
         embedding: Embedding,
         *,
+        model: LLM,
         limit: int = 10,
-        sections: list[GeneDocumentSection] = None,
+        sections: list[GeneDocumentSection] | None = None,
     ) -> list[AnnotatedSearchMatch]:
         """Rank genes by their best matching document chunk.
 
@@ -240,43 +252,22 @@ class Gene(
             session (AsyncSession): Active asynchronous database session.
             phrase (str): Text associated with the supplied embedding.
             embedding (Embedding): Precomputed query embedding.
+            model: Model used to generate the query embedding.
             limit (int): Maximum number of results to return.
             sections (list[GeneDocumentSection]): Optional document sections
                 to search. Searches all sections when omitted.
 
         Returns:
-            list[SearchMatch]: Genes ranked by semantic similarity.
+            list[AnnotatedSearchMatch]: Genes ranked by semantic similarity.
         """
         table_ref = await TableCatalog.get_table_ref(session, cls)
-        score = 1 - ChunkEmbedding.embedding.cosine_distance(embedding)
-        where_clause = ChunkMetadata.table_id == table_ref.table_id
-        if sections:
-            where_clause = and_(
-                where_clause,
-                ChunkMetadata.document_section.in_(
-                    [str(section) for section in sections]
-                ),
-            )
-
-        matches = (
-            select(
-                ChunkMetadata.row_id,
-                ChunkMetadata.chunk_text.label("matched_text"),
-                score.label("score"),
-            )
-            .select_from(ChunkEmbedding)
-            .join(
-                ChunkMetadata,
-                ChunkMetadata.chunk_metadata_id == ChunkEmbedding.chunk_metadata_id,
-            )
-            .where(where_clause)
-            .distinct(ChunkMetadata.row_id)
-            .order_by(
-                ChunkMetadata.row_id,
-                score.desc(),
-                ChunkMetadata.chunk_metadata_id.asc(),
-            )
-        ).subquery("semantic_matches")
+        matches = cls._build_semantic_matches(
+            embedding,
+            model,
+            table_ref.table_id,
+            limit,
+            sections=[str(section) for section in sections] if sections else None,
+        )
 
         stmt = (
             select(
