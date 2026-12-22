@@ -6,7 +6,8 @@
 
 ## Open Access API
 
-* Add XML and plain text serializers.
+* Add XML serializers
+* Add plain text serializer
 * Add explicit types for nested dictionaries in API responses, including
   `memberships` and `functional_annotation`, so generated OpenAPI documentation
   describes their structure instead of showing `{"additionalProperty": "anything"}`.
