@@ -1,11 +1,8 @@
-import asyncio
 import os
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
 import pytest
-from niagads.etl.plugins.mixins import EmbeddingGeneratorContextMixin
 from niagads.nlp.embeddings import TextEmbeddingGenerator
 from niagads.nlp.llm_types import LLM
 
@@ -60,17 +57,12 @@ def test_default_model_and_cache_identity(transformer, monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("path", [None, "", "relative"])
-def test_etl_optional_cache(transformer, monkeypatch, path):
+def test_optional_cache(transformer, monkeypatch, path):
     if path is None:
         monkeypatch.delenv("HF_HUB_CACHE")
     else:
         monkeypatch.setenv("HF_HUB_CACHE", path)
-    transformer.return_value.max_seq_length = 8192
-    loader = EmbeddingGeneratorContextMixin()
-    loader._params = SimpleNamespace(
-        embedding_model=LLM.BGE_M3, embedding_force_cpu=True, embedding_batch_size=16
-    )
-    asyncio.run(loader.on_run_start(None))
+    TextEmbeddingGenerator(LLM.BGE_M3, force_cpu=True)
     kwargs = {"cache_folder": path} if path else {}
     transformer.assert_called_once_with("BAAI/bge-m3", device="cpu", **kwargs)
 
@@ -86,17 +78,10 @@ def test_cached_bge_m3_cpu():
     np.testing.assert_allclose(np.linalg.norm(vectors, axis=1), 1, atol=1e-5)
 
 
-def test_etl_loaders_share_cache_across_memory_resets(transformer, tmp_path):
-    transformer.return_value.max_seq_length = 8192
+def test_cache_path_after_memory_reset(transformer, tmp_path):
     for _ in range(2):
         TextEmbeddingGenerator._TextEmbeddingGenerator__initialize_model.cache_clear()
-        loader = EmbeddingGeneratorContextMixin()
-        loader._params = SimpleNamespace(
-            embedding_model=LLM.BGE_M3,
-            embedding_force_cpu=True,
-            embedding_batch_size=16,
-        )
-        asyncio.run(loader.on_run_start(None))
+        TextEmbeddingGenerator(LLM.BGE_M3, force_cpu=True)
         transformer.assert_called_with(
             "BAAI/bge-m3", device="cpu", cache_folder=str(tmp_path)
         )

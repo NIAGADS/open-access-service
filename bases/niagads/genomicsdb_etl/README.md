@@ -543,38 +543,3 @@ When assisting in writing an ETL plugin, follow these steps:
 11. **Validate parameters**: Use Pydantic validators, mixins, or database checks in `on_run_start`.
 12. **Return checkpoints**: Have `load` return `ResumeCheckpoint` for resume support.
 13. **Follow conventions**: Review existing plugins, use async/await patterns, and follow project style guidelines in the copilot-instructions file.
-
-## Shared embedding models
-
-To share models across ETL loaders, optionally set `HF_HUB_CACHE` in the
-loader environment. For example,
-
-```bash
-export HF_HUB_CACHE=/srv/niagads/cache/huggingface/hub
-```
-
-Mount the same persistent storage on every worker. Give trusted loader accounts
-read and write access with inherited group permissions and support for file locks
-and symlinks. Only trusted writers should modify model files because some models
-load executable code. Keep `HF_HOME` private to protect credentials.
-
-The generator passes this path directly to SentenceTransformers, taking precedence
-over `SENTENCE_TRANSFORMERS_HOME`.
-When `HF_HUB_CACHE` is unset or empty, ETL plugins and standalone generators
-leave cache selection to SentenceTransformers.
-The first run downloads the model, tokenizer and weights. Later runs reuse
-cached files but may check for updates. For offline workers, set
-`HF_HUB_OFFLINE=1` before starting Python after populating the cache.
-Missing files then cause an error.
-
-Select `LLM.BGE_M3` as the embedding model for dense 1,024-dimensional
-[BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) vectors. Pass plain text
-for both queries and documents. The generator ignores named prompts for this
-model and normalizes vectors by default. The default model remains LFM2.5.
-Re-embed the corpus and switch query encoding together when changing models.
-
-To verify a populated cache in a fresh process, run from the repository root,
-
-```bash
-HF_HUB_OFFLINE=1 RUN_BGE_M3=1 poetry run pytest -q test/components/niagads/nlp/test_embeddings.py -k cached_bge_m3_cpu
-```

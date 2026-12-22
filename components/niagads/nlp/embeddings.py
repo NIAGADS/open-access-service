@@ -42,7 +42,7 @@ class TextEmbeddingGenerator(ComponentBaseMixin):
         model: LLM, force_cpu: bool, cache_folder: str | None
     ) -> SentenceTransformer:
         """
-        Reuse the model only for the same device policy and Hub cache.
+        Get or load a cached SentenceTransformer model.
 
         Args:
             model (LLM): The embedding model to load.
@@ -85,8 +85,7 @@ class TextEmbeddingGenerator(ComponentBaseMixin):
                 as normalized vectors ensure fair comparison regardless of text length and enable
                 efficient distance computation. Set to False only when using Euclidean distance
                 or when magnitude carries semantic meaning.
-            prompt_name (Optional, str): Named prompt. BGE-M3 encodes queries and documents
-                without a prefix, so it ignores this setting.
+            prompt_name (Optional, str): Name of the prompt to use when supported.
             as_list (bool): Whether to return the embedding as a Python list. Defaults to True.
                 Set to True for database storage and JSON serialization. Set to False to return
                 the raw NumPy array for performance-critical operations.
