@@ -289,14 +289,14 @@ class Track(
         """Search tracks using embedded query text.
 
         Args:
-            session: Active asynchronous database session.
-            search_text: Text to embed and search for.
-            embed: Asynchronous batch embedding function.
-            model: Model used by the embedding function.
-            limit: Maximum number of results to return.
+            session (AsyncSession): Active asynchronous database session.
+            search_text (str): Text to embed and search for.
+            embed (EmbeddingFunction): Asynchronous batch embedding function.
+            model (LLM): Model used by the embedding function.
+            limit (int): Maximum number of results to return.
 
         Returns:
-            Matches ranked by cosine similarity.
+            list[AnnotatedSearchMatch]: Matches ranked by cosine similarity.
         """
         (embedding,) = await embed([search_text])
         return await cls.semantic_search_by_embedding(
@@ -319,7 +319,7 @@ class Track(
             session (AsyncSession): Active asynchronous database session.
             phrase (str): Text associated with the supplied embedding.
             embedding (Embedding): Precomputed query embedding.
-            model: Model used to generate the query embedding.
+            model (LLM): Model used to generate the query embedding.
             limit (int): Maximum number of results to return.
 
         Returns:

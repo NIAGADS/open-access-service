@@ -569,14 +569,15 @@ class SearchMixin:
         scoring. The caller applies the final record limit after deduplication.
 
         Args:
-            embedding: Query vector produced by the selected model.
-            model: Indexed model that determines the vector and bit dimensions.
-            table_id: Catalog ID of the source table.
-            limit: Requested record count, used to size the candidate pool.
-            sections: Document sections to search, or all sections if omitted.
+            embedding (Embedding): Query vector produced by the selected model.
+            model (LLM): Indexed model that determines the vector and bit dimensions.
+            table_id (int): Catalog ID of the source table.
+            limit (int): Requested record count, used to size the candidate pool.
+            sections (list[str] | None): Document sections to search, or all sections if
+                omitted.
 
         Returns:
-            A subquery exposing row_id, matched_text and cosine similarity as score.
+            Subquery: Exposes row_id, matched_text and cosine similarity as score.
 
         Raises:
             KeyError: The model has no entry in EMBEDDING_INDEX_MODELS.
@@ -648,13 +649,15 @@ class SearchMixin:
 
         Args:
             session (AsyncSession): Active asynchronous database session.
-            search_text: Text phrase to embed and use for semantic search.
-            embed (callable): Function used to generate embeddings, must match EmbeddingFunction protocol.
-            model: Model used to embed the query.
+            search_text (str): Text phrase to embed and use for semantic search.
+            embed (EmbeddingFunction): Function used to generate embeddings, must match
+                EmbeddingFunction protocol.
+            model (LLM): Model used to embed the query.
             limit (int): Maximum number of results to return.
 
         Returns:
-            Search result records ranked by semantic similarity. Returns an empty list if no matches are found
+            list[AnnotatedSearchMatch]: Search result records ranked by semantic
+                similarity. Returns an empty list if no matches are found
         """
         raise NotImplementedError(
             "Database models using SearchMixin must implement "
@@ -677,11 +680,12 @@ class SearchMixin:
             session (AsyncSession): Active asynchronous database session.
             phrase (str): Text phrase associated with the supplied embeddings.
             embedding (Embedding): Precomputed embedding corresponding to the input phrase.
-            model: Model used to embed the query.
+            model (LLM): Model used to embed the query.
             limit (int): Maximum number of results to return.
 
         Returns:
-            Search result records ranked by semantic similarity.
+            list[AnnotatedSearchMatch]: Search result records ranked by semantic
+                similarity.
         """
         raise NotImplementedError(
             "Database models using SearchMixin must implement "

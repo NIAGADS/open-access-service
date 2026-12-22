@@ -220,15 +220,16 @@ class Gene(
         """Search genes using embedded query text.
 
         Args:
-            session: Active asynchronous database session.
-            phrase: Text to embed and search for.
-            embed: Asynchronous batch embedding function.
-            model: Model used by the embedding function.
-            limit: Maximum number of results to return.
-            sections: Gene document sections to search, or all sections if omitted.
+            session (AsyncSession): Active asynchronous database session.
+            phrase (str): Text to embed and search for.
+            embed (EmbeddingFunction): Asynchronous batch embedding function.
+            model (LLM): Model used by the embedding function.
+            limit (int): Maximum number of results to return.
+            sections (list[GeneDocumentSection] | None): Gene document sections to
+                search, or all sections if omitted.
 
         Returns:
-            Matches ranked by cosine similarity.
+            list[AnnotatedSearchMatch]: Matches ranked by cosine similarity.
         """
         (embedding,) = await embed([phrase])
         return await cls.semantic_search_by_embedding(
@@ -252,9 +253,9 @@ class Gene(
             session (AsyncSession): Active asynchronous database session.
             phrase (str): Text associated with the supplied embedding.
             embedding (Embedding): Precomputed query embedding.
-            model: Model used to generate the query embedding.
+            model (LLM): Model used to generate the query embedding.
             limit (int): Maximum number of results to return.
-            sections (list[GeneDocumentSection]): Optional document sections
+            sections (list[GeneDocumentSection] | None): Optional document sections
                 to search. Searches all sections when omitted.
 
         Returns:
