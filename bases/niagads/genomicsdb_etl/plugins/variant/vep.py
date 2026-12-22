@@ -572,7 +572,7 @@ class VEPAnnotationLoader(
 
             # embedding
             set_clauses.append(f"embedding = {self._list_to_halfvec(record.embedding)}")
-            
+
             # embedding model
             set_clauses.append(f"embedding_model = {str(self._params.embedding_model)}")
 
