@@ -1,4 +1,6 @@
 import json
+import os
+from pathlib import Path
 from typing import Iterator, Optional
 
 from niagads.common.models.base import CustomBaseModel
@@ -75,6 +77,11 @@ class EmbeddingGeneratorContextMixin:
 
     async def on_run_start(self, session):
         """on run start hook override"""
+        if not Path(os.getenv("HF_HUB_CACHE", "")).is_absolute():
+            raise ValueError(
+                "Set HF_HUB_CACHE to an absolute shared model cache path for ETL."
+            )
+
         self._embedding_generator = TextEmbeddingGenerator(
             self._params.embedding_model, force_cpu=self._params.embedding_force_cpu
         )
