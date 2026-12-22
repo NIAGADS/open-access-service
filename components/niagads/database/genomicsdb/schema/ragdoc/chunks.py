@@ -85,7 +85,7 @@ class ChunkEmbedding(RAGDocTableBase, EmbeddingMixin):
 
     __tablename__ = "chunkembedding"
     __table_args__ = (
-        *EmbeddingMixin.configured_indexes(RAGDocTableBase._schema, __tablename__),
+        *EmbeddingMixin.get_indexes(RAGDocTableBase._schema, __tablename__),
         UniqueConstraint(
             "chunk_metadata_id",
             "embedding_model",

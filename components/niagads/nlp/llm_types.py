@@ -9,7 +9,20 @@ __all__ = ["LLM", "NLPModelType", "validate_model"]
 
 
 def validate_model(model: LLM | str, model_type: NLPModelType) -> LLM | str:
-    """Check registered model types locally and resolve unknown IDs on Hugging Face."""
+    """Validate a registered model or look up an external Hugging Face model.
+
+    Args:
+        model: Enum member, member name, or Hugging Face model identifier.
+        model_type: Required task for a registered model.
+
+    Returns:
+        The registered enum member or the external identifier. For external
+        models, loading the configuration alone cannot verify task support.
+
+    Raises:
+        ValueError: The registered model has the wrong type or the external
+            configuration could not be loaded.
+    """
     try:
         registered = LLM(model)
     except ValueError:

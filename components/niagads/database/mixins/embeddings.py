@@ -1,10 +1,11 @@
-"""
-EmbeddingMixin for vector search tables in GenomicsDB.
+"""Half-precision embedding storage and model-specific indexes for GenomicsDB.
 
-Defines reusable ORM fields and index utilities for storing and searching vector embeddings
-using pgvector and HNSW indexes. Includes embedding metadata, model tracking, and ETL run linkage.
+Attributes:
+    EMBEDDING_INDEX_MODELS: Maps each model indexed through ORM metadata to
+        its output dimension. Variant partitions use separate tuning scripts.
 """
 
+from collections.abc import Iterator
 from datetime import datetime
 
 from niagads.common.nlp.llm_types import LLM
@@ -18,6 +19,15 @@ EMBEDDING_INDEX_MODELS: dict[LLM, int] = {LLM.BGE_M3: 1024}
 
 
 class EmbeddingMixin:
+    """Store embeddings of different dimensions alongside their provenance.
+
+    Attributes:
+        embedding: Half-precision vector with no fixed column dimension.
+        embedding_model: Canonical identifier of the model that produced the vector.
+        embedding_date: Date and time the embedding was generated.
+        embedding_run_id: ETL run that generated the embedding.
+    """
+
     __abstract__ = True
 
     embedding: Mapped[list[float]] = mapped_column(HALFVEC(), nullable=True)
@@ -26,19 +36,20 @@ class EmbeddingMixin:
     embedding_run_id: Mapped[int] = etlrun_fk_column(nullable=True)
 
     @classmethod
-    def configured_indexes(cls, schema: str, table: str) -> tuple[Index, ...]:
-        """Declare the configured model indexes in an ORM table's metadata."""
-        return tuple(
-            index
-            for model, dimensions in EMBEDDING_INDEX_MODELS.items()
-            for index in cls.get_indexes(schema, table, model, dimensions)
-        )
+    def get_indexes(cls, schema: str, table: str) -> Iterator[Index]:
+        """Generate one partial HNSW index per entry in EMBEDDING_INDEX_MODELS.
 
-    @classmethod
-    def get_indexes(
-        cls, schema: str, table: str, model: LLM, dimensions: int
-    ) -> tuple[Index, ...]:
-        """Build a partial binary HNSW index for one embedding model."""
+        Each index covers non-null embeddings for one model. Its binary
+        expression uses one bit per dimension for Hamming distance searches.
+        The stored vector remains available for cosine reranking.
+
+        Args:
+            schema: Schema name used in the index name.
+            table: Unqualified table name used in the index name.
+
+        Returns:
+            An iterator of SQLAlchemy indexes to expand into __table_args__.
+        """
         embedding = column("embedding")
         return (
             Index(
@@ -48,5 +59,6 @@ class EmbeddingMixin:
                 postgresql_ops={"bits": "bit_hamming_ops"},
                 postgresql_where=(column("embedding_model") == str(model))
                 & embedding.is_not(None),
-            ),
+            )
+            for model, dimensions in EMBEDDING_INDEX_MODELS.items()
         )
