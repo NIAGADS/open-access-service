@@ -423,6 +423,21 @@ source $PROJECT_DIR/open-access-service/.venv/bin/activate
 
 If `DATABASE_URI` is not set, plugins may also accept `--connection-string` to override it for a single run.
 
+##### Shared embedding models
+
+Before starting any plugin that uses `EmbeddingGeneratorContextMixin`, set
+`HF_HUB_CACHE` to an absolute path in the loader environment. For example,
+
+```bash
+export HF_HUB_CACHE=$DATA_DIR/cache/huggingface/hub
+```
+
+The first run downloads the model, tokenizer and weights.  For larger models, 
+you may want to register for and set `HF_TOKEN` for faster downloaded speeds.
+Later runs reuse cached files but may check for updates. For offline workers, set
+`HF_HUB_OFFLINE=1` before running plugins, but after populating the cache.
+When offline, missing files will cause an error.
+
 ##### Plugin Runner Usage Examples
 
 Command line usage is illustrated below using the `XMLRecordLoader` plugin:
