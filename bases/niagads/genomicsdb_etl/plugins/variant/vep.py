@@ -526,10 +526,10 @@ class VEPAnnotationLoader(
         json_str = json.dumps(value).replace("'", "''")
         return f"'{json_str}'::jsonb"
 
-    def _list_to_vector(self, value: list) -> str:
-        """Convert list to SQL vector literal string."""
+    def _list_to_halfvec(self, value: list) -> str:
+        """Convert list to SQL halfvec literal string."""
         json_str = json.dumps(value).replace("'", "''")
-        return f"'{json_str}'::vector"
+        return f"'{json_str}'::halfvec"
 
     def _build_batch_update_sql(self, chunk: list[AnnotationRecord]) -> list[str]:
         """Build individual UPDATE statements for chunk."""
@@ -571,7 +571,10 @@ class VEPAnnotationLoader(
             set_clauses.append(f"embedding_hash = '\\x{hex_str}'::bytea")
 
             # embedding
-            set_clauses.append(f"embedding = {self._list_to_vector(record.embedding)}")
+            set_clauses.append(f"embedding = {self._list_to_halfvec(record.embedding)}")
+            
+            # embedding model
+            set_clauses.append(f"embedding_model = {str(self._params.embedding_model)}")
 
             # embedding_run_id
             set_clauses.append(f"embedding_run_id = {self.run_id}")
