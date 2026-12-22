@@ -209,6 +209,8 @@ class Variant(
         Raises:
             NoResultFound: If no interval bin contains the requested span.
         """
+        # TODO: revise to support two stage querying required by indexing strategy
+        return NotImplementedError("Needs to be updated to handle halfvec / bit 2-stage querying")
         bin_index = await IntervalBin.find_bin_index(
             session, span.chromosome, span.range
         )
