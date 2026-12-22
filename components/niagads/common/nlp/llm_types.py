@@ -75,7 +75,7 @@ class LLM(CaseInsensitiveEnum):
     PUBMEDGPT = auto()
     MEDALPACA = auto()
 
-    def __str__(self):
+    def __str__(self) -> str:
         if self == LLM.PEGASUS_PUBMED:
             return "google/pegasus-pubmed"
         elif self == LLM.BART_LARGE_CNN:
@@ -121,7 +121,9 @@ class LLM(CaseInsensitiveEnum):
         elif self == LLM.MEDALPACA:
             return "medalpaca/medalpaca-7b"
         else:
-            return self._missing_()
+            raise NotImplementedError(
+                f"Model identifier mapping not implemented for LLM.{self.name}"
+            )
 
     @property
     def model_type(self) -> NLPModelType:
@@ -173,9 +175,8 @@ class LLM(CaseInsensitiveEnum):
         elif self == LLM.MEDALPACA:
             return NLPModelType.LLM
         else:
-            # return NLPModelType.LLM
-            raise ValueError(
-                f"Cannot validate NLP model type for unknown NLPModel: {self}"
+            raise NotImplementedError(
+                f"Model type mapping not implemented for LLM.{self.name}"
             )
 
     @classmethod
