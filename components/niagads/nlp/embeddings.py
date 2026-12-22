@@ -9,15 +9,17 @@ from sentence_transformers import SentenceTransformer
 
 
 class TextEmbeddingGenerator(ComponentBaseMixin):
-    """Calculate and cache text embeddings using SentenceTransformer."""
+    """Calculate and cache text embeddings using SentenceTransformer. 
+    
+    To use a hub cache, pass the kwarg `cache_folder` when initializing."""
 
     def __init__(
-        self, model: LLM | str = LLM.LFM2_5_EMBEDDING_350M, *, force_cpu: bool = False, model_cache: str = None
+        self, model: LLM | str = LLM.LFM2_5_EMBEDDING_350M, force_cpu: bool = False, **kwargs
     ):
         super().__init__()
         self.__model_id = validate_model(model, NLPModelType.EMBEDDING)
         self.__model = self.__initialize_model(
-            self.__model_id, force_cpu, model_cache
+            self.__model_id, force_cpu, kwargs
         )
 
     @property
@@ -41,7 +43,7 @@ class TextEmbeddingGenerator(ComponentBaseMixin):
     @staticmethod
     @lru_cache(maxsize=2)
     def __initialize_model(
-        model: LLM | str, force_cpu: bool, cache_folder: str | None
+        model: LLM | str, force_cpu: bool, **kwargs
     ) -> SentenceTransformer:
         """
         Get or load a cached SentenceTransformer model.
@@ -49,14 +51,13 @@ class TextEmbeddingGenerator(ComponentBaseMixin):
         Args:
             model (LLM | str): The embedding model to load.
             force_cpu: Restrict inference to CPU.
-            cache_folder: Shared Hub path or None for library defaults.
+
 
         Returns:
             SentenceTransformer: The loaded model instance (cached).
+            
         """
-        model_kwargs = {}
-        if cache_folder:
-            model_kwargs["cache_folder"] = cache_folder
+        model_kwargs = kwargs or {}
         if force_cpu:
             model_kwargs["device"] = "cpu"
 
